@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kunj, backend engineer</title>
+<meta name="claude:search" content="A minimalist portfolio for a Berlin backend engineer. A quiet deep-blue hero with a large serif greeting over a faint star field that drifts away from the cursor, then a live systems lab where marbles stand for requests flowing through a rate limiter, API, database and event stream. Below are about, experience, selected work, a filterable project list, a roadmap and contact. Warm cream, deep navy, sky blue and coral palette, with a live API terminal card in the hero, with EB Garamond and Montserrat.">
+<meta name="description" content="Kunj builds backends in Go and Postgres. This page is one: send it requests and watch them flow.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  /* Backend portfolio colour system: cream FCFFE7, navy 2B3467, sky BAD7E9, coral EB455F */
+  --cream:#FCFFE7;--navy:#2B3467;--sky:#BAD7E9;--coral:#EB455F;--coral-ink:#CF3450;
+  --night:#2B3467;--night-2:#36407A;--track:#4A5590;
+  --paper:light-dark(#FCFFE7,#161B3D);--panel:light-dark(#FFFFFF,#20275A);--ink:light-dark(#2B3467,#FCFFE7);--soft:light-dark(#4A5285,#BAD7E9);
+  --line:light-dark(#BAD7E9,#34407A);--tint:light-dark(#BAD7E9,#2B3467);--peri:#BAD7E9;--moon:#FCFFE7;--butter:#FCFFE7;--mint:#BAD7E9;--tomato:#EB455F;
+  --serif:"EB Garamond",Garamond,Georgia,serif;--sans:"Montserrat",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--gut:clamp(20px,5vw,72px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.75 var(--sans);overflow-x:clip}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}
+h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.05;margin:0;letter-spacing:-.01em}
+h2{font-size:clamp(40px,5vw,64px)}
+h3{font-size:clamp(26px,2.4vw,32px)}
+p{margin:0 0 1em;max-width:62ch}
+.wrap{max-width:1200px;margin:0 auto;padding:0 var(--gut)}
+:focus-visible{outline:2px solid var(--peri);outline-offset:4px;border-radius:4px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;background:var(--c)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{font:500 15px/1 var(--sans);border:0;border-radius:999px;cursor:pointer;min-height:48px;padding:0 24px;transition:background .15s,color .15s}
+
+/* scroll journey */
+.trip{position:fixed;left:clamp(10px,1.6vw,24px);top:18vh;bottom:18vh;width:2px;background:var(--sky);border-radius:2px;z-index:20}
+.trip-fill{position:absolute;left:0;top:0;width:2px;height:0;background:var(--coral);border-radius:2px}
+.trip-pkt{position:absolute;left:50%;top:0;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(235,69,95,.18)}
+.trip a{position:absolute;left:50%;width:28px;height:28px;margin:-14px 0 0 -14px;display:grid;place-items:center;text-decoration:none}
+.trip a::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 2px var(--sky);transition:background .2s,box-shadow .2s}
+.trip a.on::before{background:var(--coral);box-shadow:inset 0 0 0 2px var(--coral)}
+.trip span{position:absolute;left:26px;white-space:nowrap;font:600 11px var(--sans);color:var(--navy);background:var(--cream);border:1px solid var(--sky);border-radius:999px;padding:3px 10px;opacity:0;translate:-4px 0;transition:opacity .2s,translate .2s;pointer-events:none}
+.trip a:hover span,.trip a:focus-visible span,.trip.moving a.now span{opacity:1;translate:0 0}
+@media(max-width:900px){.trip{display:none}}
+/* hero */
+.hero{position:relative;isolation:isolate;overflow:hidden;background:var(--paper);color:var(--ink);min-height:100svh;display:flex;flex-direction:column}
+.hero>.wrap{width:100%}
+#sky{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.top{display:flex;align-items:center;gap:clamp(12px,3vw,36px);padding-top:28px;padding-bottom:28px}
+.top .mk{font:500 22px var(--serif);text-decoration:none;margin-right:auto}
+.top a:not(.mk){font-size:14px;text-decoration:none;color:var(--soft);padding:8px 0}
+.top a:not(.mk):hover{color:var(--ink)}
+.theme{min-height:0;width:40px;height:40px;padding:0;display:grid;place-items:center;background:transparent;color:var(--soft)}
+.theme:hover{color:var(--ink);background:var(--tint)}
+.hero-c{margin-block:auto;padding-top:4vh;padding-bottom:4vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(32px,5vw,80px);align-items:center}
+.name{font:500 clamp(60px,8.4vw,132px)/.95 var(--serif);letter-spacing:-.03em;margin:0 0 24px}
+.moon{display:inline-block;width:.12em;height:.12em;border-radius:50%;background:var(--coral);margin-left:.04em}
+.sub{font-size:clamp(17px,1.4vw,19px);line-height:1.65;color:var(--soft);max-width:40ch;margin-bottom:28px}
+.links{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px}
+.links a{font-size:15px;font-weight:500;text-decoration:none;padding:6px 0;border-bottom:1px solid var(--line)}
+.links a:hover{border-color:var(--ink)}
+.links a.cta{background:var(--coral-ink);color:#fff;border:0;border-radius:999px;padding:12px 22px;font-weight:600}
+.links a.cta:hover{background:var(--coral)}
+.stack{list-style:none;padding:0;margin:28px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.stack li{background:var(--sky);color:var(--navy);border-radius:8px;padding:4px 12px;font-size:13px;font-weight:500}
+.term{background:var(--navy);color:var(--cream);border-radius:16px;font:13.5px/1.7 var(--mono);box-shadow:0 30px 60px -30px rgba(43,52,103,.55);overflow:hidden}
+.term-bar{display:flex;align-items:center;gap:7px;padding:12px 16px;border-bottom:1px solid rgba(186,215,233,.15)}
+.term-bar i{width:10px;height:10px;border-radius:50%;background:rgba(186,215,233,.35)}
+.term-bar span{margin-left:8px;font:500 12px var(--sans);color:var(--sky)}
+.term pre{margin:0;padding:18px 20px;min-height:250px;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+.term .k{color:var(--sky)}.term .c{color:var(--coral);font-weight:700}.term .d{color:rgba(186,215,233,.6)}.term .ok{color:var(--sky);font-weight:700}
+.term-foot{display:flex;align-items:center;gap:12px;padding:0 20px 18px;flex-wrap:wrap}
+.term-foot button{min-height:44px;padding:0 16px 0 6px;display:inline-flex;align-items:center;gap:10px;background:rgba(186,215,233,.12);color:var(--cream);font:600 13px var(--sans)}
+.term-foot button:hover{background:rgba(186,215,233,.22)}
+.term-foot b{background:var(--coral-ink);color:#fff;border-radius:999px;padding:6px 10px;font:700 11px var(--mono);letter-spacing:.04em}
+.term-foot span{font:12px var(--sans);color:rgba(186,215,233,.8)}
+.foot{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;padding-bottom:28px}
+.commit{font-size:13px;color:var(--soft);max-width:440px}
+.commit summary{display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none;padding:6px 0;flex-wrap:wrap}
+.commit summary::-webkit-details-marker{display:none}
+.commit summary b{font-weight:600;color:var(--ink)}
+.commit summary::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;rotate:45deg;translate:0 -2px;transition:rotate .2s}
+.commit[open] summary::after{rotate:-135deg;translate:0 1px}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--coral);animation:pulse 2.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.commit-h{display:none}
+.commit ul{list-style:none;margin:6px 0 0;padding:0;border-left:1px solid var(--line)}
+.commit li a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;padding:6px 0 6px 14px;text-decoration:none}
+.commit li a:hover b{text-decoration:underline}
+.commit li b{font-weight:600;color:var(--ink)}.commit li span{grid-column:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.commit time{grid-row:1;grid-column:2;white-space:nowrap}
+.hint{margin:0;font-size:12px;color:var(--soft);opacity:.8}
+@media(hover:none){.hint{display:none}}
+.more{display:inline-flex;align-items:center;gap:12px;font-size:13px;color:var(--soft);text-decoration:none}
+.more i{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}
+.more i::before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;rotate:45deg;translate:0 -2px}
+.more:hover{color:var(--ink)}
+
+/* sections */
+section{padding:clamp(88px,12vw,160px) 0}
+.about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(24px,6vw,96px)}
+.about p{font-size:17px}
+.head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:40px}
+.head p{margin:0;color:var(--soft)}
+
+/* lab */
+.labs{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(20px,4vw,56px);align-items:start}
+.lab{background:var(--night);border-radius:28px;padding:clamp(10px,1.6vw,20px)}
+.lab svg{display:block;width:100%;height:auto}
+.st{cursor:pointer}
+.st .face{fill:#fff;stroke:#2B3467;stroke-width:4}
+.st .shade{fill:#1D2450}
+.st text{font:500 22px var(--serif);fill:#2B3467}
+.st text.sm{font:500 13px var(--sans);fill:#4A5285}
+.st:hover .face,.st.on .face{fill:#EEF5FA}
+.st:focus{outline:none}.st:focus-visible .face{stroke:var(--peri);stroke-width:7}
+.st.ping .face{animation:ping .35s}
+@keyframes ping{50%{fill:#BAD7E9}}
+.rail{fill:none;stroke:var(--track);stroke-width:18;stroke-linecap:round;stroke-linejoin:round}
+.rail-in{fill:none;stroke:rgba(186,215,233,.35);stroke-width:3;stroke-linecap:round;stroke-dasharray:2 14}
+.tok{fill:var(--sky);stroke:#2B3467;stroke-width:2.5;transition:fill .2s}
+.tok.empty{fill:#E6ECF2}
+.tag{font:500 20px var(--serif);fill:#fff}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px}
+.b-main{background:var(--coral-ink);color:#fff}.b-main:hover{background:var(--coral)}
+.b-alt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.b-alt:hover{background:var(--line)}
+.btns i{display:none}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.figs>div{padding:14px 0}
+.figs b{display:flex;align-items:center;gap:8px;font:400 40px/1.1 var(--serif);font-variant-numeric:tabular-nums}
+.figs>div>span{font-size:13px;color:var(--soft)}
+.info{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin-top:24px;min-height:120px}
+.info>i{grid-row:span 2;width:9px;height:9px;border-radius:50%;margin-top:12px;background:var(--ic,var(--moon))}
+.info h3{font-size:26px}
+.info p{margin:0;color:var(--soft);font-size:15px}
+.log-h{font:400 22px var(--serif);margin:24px 0 6px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.log-h span{font:400 12px var(--sans);color:var(--soft)}
+.log{list-style:none;margin:0;padding:0;font-size:13px;font-variant-numeric:tabular-nums;color:var(--soft);min-height:150px}
+.log li{display:flex;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--line)}
+.log li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--c)}
+
+/* experience */
+.xp{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.xp>li{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:6px 40px;padding:32px 0;border-bottom:1px solid var(--line)}
+.xp-d{margin:0;color:var(--soft);font-size:14px;padding-top:8px}
+.xp-c{color:var(--soft);margin:4px 0 12px;font-size:15px}
+.xp ul{margin:0;padding-left:18px}
+.xp ul li{margin:4px 0;max-width:68ch}
+.xp-more summary{cursor:pointer;display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:500;padding:16px 0}
+.xp-more summary::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;rotate:45deg;translate:0 -2px;transition:rotate .2s}
+.xp-more[open] summary::after{rotate:-135deg}
+.xp-more .xp{border-top:0}
+.xp-side{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);margin-top:56px}
+.xp-side h3{font-size:24px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.xp-side ul{list-style:none;margin:0;padding:0}
+.xp-side li{padding:6px 0}
+.xp-side b{display:block;font-weight:500}
+.xp-side span{color:var(--soft);font-size:14px}
+
+/* work */
+.key{display:flex;gap:20px;flex-wrap:wrap;font-size:13px;color:var(--soft);margin:0}
+.key span{display:inline-flex;align-items:center;gap:8px}
+#feat{display:grid;gap:16px}
+.case{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:16px clamp(24px,5vw,72px);padding:clamp(24px,3.5vw,44px);background:var(--tint);border:1px solid var(--ink);border-radius:20px}
+.case h3{font-size:clamp(36px,4vw,52px)}
+.case-stage{margin:0;position:relative;min-height:280px;border-radius:14px;background:var(--paper);color:var(--ink);overflow:hidden}
+.case-stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.case-stage figcaption{position:absolute;left:14px;bottom:10px;font-size:12px;color:var(--soft);transition:opacity .3s}
+.case.on .cap{opacity:0}
+@media(hover:none){.cap{display:none}}
+.case-s{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft);margin:0 0 12px}
+.case-sub{color:var(--ink);margin:8px 0 0;font-size:15px}
+.case-b p{margin-bottom:16px}
+.pills{list-style:none;padding:0;margin:0 0 20px;display:flex;flex-wrap:wrap;gap:6px}.pills li{background:var(--paper);border-radius:8px;padding:3px 10px;font-size:13px;font-weight:500}
+.case-k{display:flex;align-items:baseline;gap:12px;margin-bottom:16px}
+.case-k b{flex:none;font:400 44px/1 var(--serif)}
+.case-k span{color:var(--ink);font-size:14px}
+.case a{display:inline-block;font-weight:600;font-size:14px;color:#fff;background:var(--coral-ink);border-radius:999px;padding:10px 18px;text-decoration:none}.case a:hover{background:var(--coral)}
+.tools-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin-top:88px}
+.tools-bar h3{margin-right:auto}
+.filters{display:flex;gap:4px;flex-wrap:wrap}
+.filters button,.view button{min-height:40px;padding:0 16px;font-size:13px;background:transparent;color:var(--soft)}
+.filters button:hover,.view button:hover{color:var(--ink)}
+.filters button[aria-pressed=true]{background:var(--navy);color:var(--cream)}
+.search input{font:15px var(--sans);height:40px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:0 4px;width:200px;max-width:100%}
+.search input:focus-visible{outline:none;border-color:var(--ink)}
+.view{display:flex;gap:2px}
+.view button{padding:0;width:40px;display:grid;place-items:center}
+.view button[aria-pressed=true]{color:var(--ink);background:var(--line)}
+.count{font-size:13px;color:var(--soft);margin:16px 0 0}
+.rows{list-style:none;padding:0;margin:12px 0 0;border-top:1px solid var(--line)}
+.rows li{display:grid;grid-template-columns:12px minmax(0,1fr) minmax(0,2fr) auto;gap:16px;align-items:baseline;padding:20px 0;border-bottom:1px solid var(--line)}
+.rows .dot{align-self:center}
+.rows b{font:400 24px/1.2 var(--serif)}
+.rows p{margin:0;font-size:14px;color:var(--soft)}
+.rows p span{font-weight:500}
+.rows a,.rows .priv{font-size:13px;font-weight:500;white-space:nowrap}
+.rows .priv{color:var(--soft)}
+.rows.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:0 32px;border-top:0}
+.rows.grid li{display:flex;flex-direction:column;align-items:flex-start;gap:8px;border-top:1px solid var(--line);border-bottom:0}
+.rows .none{display:block;color:var(--soft)}
+.rows .none button{min-height:40px;margin-left:8px;background:var(--ink);color:var(--paper)}
+
+/* roadmap + contact */
+.road-band{background:var(--night);color:#FCFFE7;padding:clamp(88px,12vw,160px) 0}
+.road-band p{color:#BAD7E9}
+.road{list-style:none;padding:0;margin:48px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(20px,3vw,40px)}
+.road li{border-top:1px solid rgba(186,215,233,.3);padding-top:20px}
+.road em{display:flex;align-items:center;gap:8px;font-style:normal;font-size:13px;color:#BAD7E9;margin-bottom:14px}
+.road b{display:block;font:400 26px/1.15 var(--serif);margin-bottom:8px}
+.road p{font-size:14px;margin:0}
+.contact h2{font-size:clamp(52px,8vw,112px);letter-spacing:-.02em;max-width:12ch;margin-bottom:28px}
+.big-link{font:400 clamp(26px,3.4vw,44px)/1.2 var(--serif);text-decoration:underline;text-decoration-thickness:1px;overflow-wrap:anywhere}
+.big-link i{display:none}
+.also{display:flex;gap:28px;flex-wrap:wrap;margin-top:28px;font-size:14px;font-weight:500}
+footer{padding:28px 0 40px;font-size:13px;color:var(--soft)}
+
+@media(max-width:900px){
+  .hero-c{grid-template-columns:minmax(0,1fr)}
+  .labs,.about,.case{grid-template-columns:minmax(0,1fr)}
+  .xp-side{grid-template-columns:minmax(0,1fr)}
+  .road{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media(max-width:640px){
+  .top a.hide{display:none}
+  .xp>li{grid-template-columns:minmax(0,1fr)}
+  .rows li{grid-template-columns:12px minmax(0,1fr)}
+  .rows p,.rows a,.rows .priv{grid-column:2}
+  .road{grid-template-columns:minmax(0,1fr)}
+  .tools-bar h3{width:100%}.search,.search input{width:100%}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<nav class="trip" id="trip" aria-label="Page sections, drawn as a request's path"><i class="trip-fill" id="trip-fill"></i><i class="trip-pkt" id="trip-pkt"></i></nav>
+<header class="hero" id="top">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <nav class="wrap top" aria-label="Main">
+    <a class="mk" href="#top">Kunj Sheth</a>
+    <a class="hide" href="#work">Work</a><a class="hide" href="#experience">Experience</a><a href="#lab">Lab</a><a href="#contact">Contact</a>
+    <button class="theme" id="theme" aria-label="Switch to dark theme"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  </nav>
+  <div class="wrap hero-c">
+    <div>
+    <h1 class="name">Hi, I'm Kunj<span class="moon" aria-hidden="true"></span></h1>
+    <p class="sub">Software engineer in Berlin. I build backend services, ship them on Kubernetes and AWS, and I'm going deep on Go and Postgres.</p>
+    <div class="links">
+      <a class="cta" href="https://github.com/kunjexe">GitHub</a>
+      <a href="https://www.linkedin.com/in/kunjsheth65">LinkedIn</a>
+      <a href="Kunj_Sheth_CV.pdf" target="_blank" rel="noopener">View CV</a>
+    </div>
+    <ul class="stack" aria-label="Main tools">
+      <li>Go</li><li>Python</li><li>PostgreSQL</li><li>Redis</li><li>Docker</li><li>Kubernetes</li><li>AWS</li>
+    </ul>
+    </div>
+    <div class="term" role="region" aria-label="Try the API">
+      <div class="term-bar"><i></i><i></i><i></i><span>Try the API</span></div>
+      <pre id="term" aria-live="polite"></pre>
+      <div class="term-foot"><button id="term-run"><b>POST</b>Send a request</button><span>Send a few quickly to hit the rate limit</span></div>
+    </div>
+  </div>
+  <div class="wrap foot">
+    <details class="commit" id="commit">
+      <summary><i class="pulse" aria-hidden="true"></i><b>Latest push</b><span id="commit-t">Loading from GitHub</span></summary>
+      <p class="commit-h">Recent pushes</p>
+      <ul id="commit-l"><li><a href="https://github.com/kunjexe">See my activity on GitHub</a></li></ul>
+    </details>
+    <p class="hint">Click a star to ping it</p>
+    <a class="more" href="#about">A bit more about me<i aria-hidden="true"></i></a>
+  </div>
+</header>
+
+<main>
+  <section id="about">
+    <div class="wrap about">
+      <h2>I like the parts nobody sees.</h2>
+      <div>
+        <p>I've owned the whole lifecycle: design, code, deployment, and the production incidents that follow. At Daffodil Software I built Python REST APIs on PostgreSQL for enterprise SaaS clients and resolved 25+ production incidents, often in code I hadn't written, by tracing logs and data back to the root cause.</p>
+        <p>I design for failure, so one broken dependency doesn't take the whole system down. I finished my M.Sc. in Software Engineering in Berlin in April 2026, and I've moved across countries, domains and stacks, so I pick up new tools fast.</p>
+        <p>Now I'm going deep on Go and Postgres: transactions, indexes, concurrency, and what happens when the database is slow and the queue is full. This site is where that work runs in public.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="lab" style="padding-top:0">
+    <div class="wrap">
+      <div class="head">
+        <h2>This page is a backend.</h2>
+        <p>Every marble is a request. Send enough at once and the rate limiter starts saying no.</p>
+      </div>
+      <div class="labs">
+        <div class="lab">
+          <svg id="run" viewBox="0 0 640 560" role="group" aria-label="Request path: your browser, rate limiter, Go API, Postgres, event stream. Select a machine to learn how it works.">
+            <path class="rail" d="M170 62 C210 62 230 72 272 72"/>
+            <path class="rail" d="M408 72 C480 72 548 112 548 188 L548 262 C548 330 430 382 392 382 L252 382 C196 382 236 512 180 512 L28 512"/>
+            <path class="rail" d="M340 122 C340 176 206 168 152 248"/>
+            <path class="rail-in" d="M408 72 C480 72 548 112 548 188 L548 262 C548 330 430 382 392 382 L252 382 C196 382 236 512 180 512 L28 512"/>
+            <path id="p-in" d="M176 62 C210 62 230 72 340 72" fill="none"/>
+            <path id="p-ok" d="M340 72 C480 72 548 112 548 188 L548 262 C548 330 430 382 392 382 L252 382 C196 382 236 512 180 512 L28 512" fill="none"/>
+            <path id="p-no" d="M340 72 L340 122 C340 176 206 168 150 262 L150 300" fill="none"/>
+
+            <g id="marbles"></g>
+            <g class="st" data-k="browser" tabindex="0" role="button" aria-label="Your browser">
+              <rect class="shade" x="26" y="30" width="150" height="70" rx="16"/>
+              <rect class="face" x="20" y="24" width="150" height="70" rx="16"/>
+              <circle cx="42" cy="44" r="5" fill="#EB455F"/><circle cx="58" cy="44" r="5" fill="#FCFFE7"/><circle cx="74" cy="44" r="5" fill="#BAD7E9"/>
+              <text x="36" y="80">Your browser</text>
+            </g>
+            <g class="st" data-k="limiter" tabindex="0" role="button" aria-label="Rate limiter">
+              <rect class="shade" x="278" y="20" width="136" height="116" rx="18"/>
+              <rect class="face" x="272" y="14" width="136" height="116" rx="18"/>
+              <text x="288" y="46">Rate limiter</text>
+              <g id="toks"></g>
+            </g>
+            <g class="st" data-k="api" tabindex="0" role="button" aria-label="Go API">
+              <rect class="shade" x="478" y="192" width="140" height="80" rx="16"/>
+              <rect class="face" x="472" y="186" width="140" height="80" rx="16"/>
+              <text x="490" y="222">Go API</text>
+              <text class="sm" x="490" y="248">net/http + pgx</text>
+            </g>
+            <g class="st" data-k="db" tabindex="0" role="button" aria-label="Postgres">
+              <path class="shade" d="M262 356 v58 a64 18 0 0 0 128 0 v-58 Z"/>
+              <path class="face" d="M256 350 v58 a64 18 0 0 0 128 0 v-58"/>
+              <ellipse class="face" cx="320" cy="350" rx="64" ry="18"/>
+              <text x="272" y="400">Postgres</text>
+            </g>
+            <g class="st" data-k="stream" tabindex="0" role="button" aria-label="Event stream">
+              <rect class="shade" x="26" y="532" width="200" height="24" rx="12"/>
+              <rect class="face" x="20" y="526" width="200" height="24" rx="12"/>
+              <text class="sm" x="40" y="544">Event stream</text>
+            </g>
+            <g class="st" data-k="bin" tabindex="0" role="button" aria-label="429 bin, requests turned away">
+              <path class="shade" d="M86 258 L226 258 L212 346 L100 346 Z"/>
+              <path class="face" d="M80 252 L220 252 L206 340 L94 340 Z"/>
+              <text x="122" y="236" class="tag" style="fill:#fff">429 bin</text>
+            </g>
+            <g id="pile"></g>
+          </svg>
+        </div>
+        <div>
+          <div class="btns">
+            <button class="b-main" id="one">Send a request</button>
+            <button class="b-alt" id="burst">Send 30 at once</button>
+          </div>
+          <div class="figs" aria-live="polite">
+            <div><b><i class="dot" style="--c:var(--mint)"></i><span id="f-ok">0</span></b><span>served</span></div>
+            <div><b><i class="dot" style="--c:var(--tomato)"></i><span id="f-no">0</span></b><span>turned away</span></div>
+            <div><b><i class="dot" style="--c:var(--moon)"></i><span id="f-ms">–</span></b><span>median ms</span></div>
+          </div>
+          <div class="info" id="info" aria-live="polite">
+            <i></i><h3>Select a machine</h3>
+            <p>Tap any part of the run to see what it does and how I'm building it.</p>
+          </div>
+          <p class="log-h">Event stream <span id="mode">Simulated in your browser until the Go backend is live</span></p>
+          <ul class="log" id="log" aria-label="Latest events"><li style="--c:#BAD7E9">Waiting for your first request.</li></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="experience" style="padding-top:0">
+    <div class="wrap">
+      <h2>Experience</h2>
+      <ol class="xp" id="xp"></ol>
+      <details class="xp-more">
+        <summary>1 more role</summary>
+        <ol class="xp" id="xp-more"></ol>
+      </details>
+      <div class="xp-side">
+        <div><h3>Education</h3><ul id="edu"></ul></div>
+        <div><h3>Certification</h3><ul><li><b>AWS Certified Cloud Practitioner</b><span>CLF-C02, December 2026</span></li></ul></div>
+        <div><h3>Languages</h3><ul><li><b>English</b><span>C1</span></li><li><b>German</b><span>A2, learning</span></li><li><b>Hindi and Gujarati</b><span>Native</span></li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="work" style="padding-top:0">
+    <div class="wrap">
+      <div class="work-h">
+        <h2>Selected work</h2>
+        <p class="key"><span><i class="dot" style="--c:var(--ink)"></i>Shipped</span><span><i class="dot" style="--c:var(--coral)"></i>Building now</span></p>
+      </div>
+      <div id="feat"></div>
+      <div class="tools-bar">
+        <h3>More projects</h3>
+        <div class="filters" role="group" aria-label="Filter projects" id="filters"></div>
+        <label class="search"><span class="vh">Search projects</span><input id="q" type="search" placeholder="Search projects" autocomplete="off"></label>
+        <div class="view" role="group" aria-label="Layout">
+          <button id="v-list" aria-pressed="true" aria-label="Show as list"><svg viewBox="0 0 20 20" width="18" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+          <button id="v-grid" aria-pressed="false" aria-label="Show as grid"><svg viewBox="0 0 20 20" width="18" aria-hidden="true"><path d="M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z" fill="currentColor"/></svg></button>
+        </div>
+      </div>
+      <p class="count" id="count" aria-live="polite"></p>
+      <ul class="rows" id="rows"></ul>
+    </div>
+  </section>
+
+  <div class="road-band" id="roadmap">
+    <div class="wrap">
+      <h2>How this site grows</h2>
+      <p style="margin-top:16px">The lab starts as one service and gets split up only when there's a reason to. Each step lands here so you can poke at it.</p>
+      <ol class="road" id="road"></ol>
+    </div>
+  </div>
+
+  <section id="contact">
+    <div class="wrap contact">
+      <h2>Hiring for backend? Let's talk.</h2>
+      <p style="color:var(--soft);margin-bottom:28px">I'm in Berlin with an unrestricted work permit, looking for a full-time backend role. Email is the fastest way to reach me.</p>
+      <a class="big-link" href="mailto:kunjsheth0206@gmail.com">kunjsheth0206@gmail.com<i aria-hidden="true"></i></a>
+      <p class="also"><a href="https://www.linkedin.com/in/kunjsheth65">LinkedIn</a><a href="https://github.com/kunjexe">GitHub</a><a href="Kunj_Sheth_CV.pdf" target="_blank" rel="noopener">CV (PDF)</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Built by Kunj. Static frontend, Go backend, one small server.</div>
+</footer>
+
+<script>
+{
+// Set to the Go backend's base URL (e.g. "https://api.example.dev") to go live.
+// Contract: POST /lab/ping -> 200 {id,latency_ms,tokens_left} or 429 with Retry-After.
+const API = "";
+
+const MINT = "#BAD7E9", BUTTER = "#FCFFE7", TOMATO = "#EB455F";
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = s => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+
+/* ---------- content ---------- */
+const machines = {
+  browser: ["Your browser", BUTTER, "Each marble is one HTTP request from you. Until the backend is deployed, a copy of the real limiter runs right here in the page, so the behaviour matches."],
+  limiter: ["Rate limiter", BUTTER, "A token bucket kept in Redis: 8 tokens, refilled at 3 per second. Each request takes one. When the bucket is empty you get a 429 with a Retry-After header instead of a slow server."],
+  api: ["Go API", MINT, "One Go service on the standard library's net/http, talking to Postgres through pgx. A monolith on purpose: it gets split into services only when the load or the team says so."],
+  db: ["Postgres", MINT, "The request and an outbox row are written in one transaction. If the broker is down nothing is lost; the event waits in the table until it can be sent."],
+  stream: ["Event stream", MINT, "A worker reads the outbox and publishes each event. Today that's Postgres LISTEN/NOTIFY; NATS comes in v2. The list under the run is this stream."],
+  bin: ["429 bin", TOMATO, "Requests the limiter turned away. Nothing broke: saying no early is how the API stays fast for everyone else. Wait a second and the bucket refills."]
+};
+// architecture of each featured project: nodes [label, x, y] in 0..1, edges [from, to]
+const GRAPHS = {
+  lab:  { n: [["Browser", .1, .2], ["Rate limiter", .42, .2], ["Go API", .82, .38], ["Postgres", .5, .66], ["Event stream", .16, .84]], e: [[0, 1], [1, 2], [2, 3], [3, 4]] },
+  memo: { n: [["Fundamentals", .12, .16], ["News", .12, .5], ["Market", .12, .84], ["Risk", .52, .5], ["Memo", .86, .3], ["Citations", .86, .72]], e: [[0, 3], [1, 3], [2, 3], [3, 4], [4, 5]] },
+  dao:  { n: [["Git", .1, .3], ["GitHub Actions", .42, .3], ["ArgoCD", .78, .3], ["Terraform", .42, .78], ["AWS EKS", .78, .78]], e: [[0, 1], [1, 2], [2, 4], [3, 4]] }
+};
+const work = [
+  {n:"Live systems lab", s:"b", sub:"The backend behind this page", d:"Go, Postgres, Redis and an outbox-driven event stream on one small server with Docker Compose. The marble run at the top is its front door.", t:["Go","Postgres","Redis","Docker Compose"], k:"3/s", kl:"token refill rate on the rate limiter", u:"#lab", l:"Try it above", v:"lab"},
+  {n:"MemoGraph", s:"b", sub:"Multi-agent research system, 2026 to now", d:"Fundamentals, news and market agents run in parallel over SEC EDGAR, Yahoo Finance and NewsAPI data, with model calls routed across OpenAI, Anthropic and local Ollama. Every fetch is cached with a TTL, and a failing source returns an empty result so the other agents carry on. Now becoming the research layer of a trading agent.", t:["Python","LangGraph","FastAPI","PostgreSQL","Redis"], k:"64", kl:"pytest tests", u:"https://github.com/kunjexe/memograph", l:"Code on GitHub", v:"memo"},
+  {n:"DaoChain", s:"m", sub:"M.Sc. thesis, open source", d:"Container verification on a GitOps platform. The AWS EKS environment is defined in Terraform, GitHub Actions builds and verifies images, and ArgoCD keeps the cluster in sync with Git, so every release deploys the same way.", t:["AWS EKS","Terraform","GitHub Actions","ArgoCD"], k:"Git", kl:"is the source of truth: the cluster is built from Terraform and synced by ArgoCD", u:"https://github.com/kunjexe/daochain-thesis", l:"Code on GitHub", v:"dao"}
+];
+const rows = [
+  {n:"Inventory API", c:"Go", s:"b", d:"Stock across warehouses, keyset pagination, auth with roles. Learning Go and Postgres the hard way.", t:"Go, Postgres"},
+  {n:"KubeGuard", c:"Go", s:"m", d:"Monitors a cluster's access-control rules and flags over-permissive roles and bindings.", t:"Go, Python, Kubernetes", u:"https://github.com/kunjexe/kubeguard"},
+  {n:"Voclio", c:"AI", s:"m", d:"A voice agent answers tradespeople's calls and an Express webhook turns each call into a job in a multi-tenant CRM, without duplicate customers. Ran with 3 pilot users.", t:"Vapi, Node.js, Next.js, MongoDB"},
+  {n:"DataWatch", c:"Python", s:"m", d:"Airflow ETL pipeline that runs data quality checks on every run and posts failures to Slack with an LLM-written root cause summary.", t:"Python, Airflow, PostgreSQL"},
+  {n:"Cafe Finder", c:"Python", s:"m", d:"Map-based discovery app: 389 Berlin cafes collected with a grid search over the Google Places API, de-duplicated so each is stored once.", t:"React Native, FastAPI, PostgreSQL", u:"https://github.com/kunjexe/Cafe-Finder"},
+  {n:"Pulse", c:"Infra", s:"m", d:"Social content platform built as 6 polyglot microservices around Kafka, on Kubernetes with ArgoCD.", t:"Python, Kafka, Kubernetes", u:"https://github.com/kunjexe/pulse-platform"},
+  {n:"Pulse GitOps", c:"Infra", s:"m", d:"Helm charts, ArgoCD configs, Jenkins pipelines and Terraform behind Pulse.", t:"Terraform, Helm", u:"https://github.com/kunjexe/pulse-gitops"},
+  {n:"RAG pipeline", c:"AI", s:"m", d:"Question answering over documents with vector search.", t:"Python", u:"https://github.com/kunjexe/rag-pipeline"}
+];
+const xp = [
+  {r:"Software Engineer (intern to full-time)", c:"Daffodil Software", p:"Gurgaon, India", d:"Dec 2023 to Sep 2024", b:["Turned enterprise client requirements into API contracts, then built the Python REST APIs and PostgreSQL schemas behind them.","Resolved 25+ production incidents, often in code I hadn't written, by tracing logs and PostgreSQL data to the root cause and documenting each fix.","Shipped every change through pull requests, code review, Docker and Kubernetes."]},
+  {r:"Computer Vision and Robotics Intern", c:"Metso", p:"Vadodara, India", d:"Aug 2023 to Oct 2023", b:[]},
+  {r:"Full-Stack Developer Intern", c:"S.M. Soni Infosoft", p:"Vadodara, India", d:"Apr 2023 to Oct 2023", b:["Built Django and React modules on PostgreSQL.","Automated CI/CD workflows, cutting manual deployment effort by about 40%."]}
+];
+const xpMore = [
+  {r:"Part-time logistics roles", c:"DHL, Domino's, Amazon", p:"Berlin", d:"Nov 2024 to now", b:["Alongside my M.Sc. studies."]}
+];
+const edu = [
+  {n:"M.Sc. Software Engineering", w:"University of Europe for Applied Sciences, Berlin", d:"2024 to Apr 2026"},
+  {n:"B.E. Computer Engineering", w:"Gujarat Technological University, Vadodara", d:"2020 to 2024"}
+];
+const road = [
+  {n:"Frontend", d:"This page, static on Cloudflare Pages. The marble run simulates the limiter until the API is up.", s:"Done", c:MINT},
+  {n:"One Go service", d:"Go, Postgres and Redis on a small VPS with Docker Compose. Real requests, real 429s, outbox events.", s:"Building now", c:BUTTER},
+  {n:"Tracing view", d:"Click a marble to see its trace: time spent in the limiter, the handler and the database.", s:"Next", c:"#BAD7E9"},
+  {n:"Split with reason", d:"Two or three services over gRPC with deadlines and retries, events moved to NATS.", s:"Later", c:"#BAD7E9"}
+];
+const dotC = s => s === "m" ? "var(--ink)" : "var(--coral)";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ball = (x, y, c, r = 13) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#2B3467" stroke-width="3.5"/>`;
+const box = (x, y, w, h, t) => `<rect x="${x+5}" y="${y+5}" width="${w}" height="${h}" rx="14" fill="#2B3467"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="#fff" stroke="#2B3467" stroke-width="3.5"/><text x="${x+w/2}" y="${y+h/2+7}" text-anchor="middle">${t}</text>`;
+
+$("#feat").innerHTML = work.map(p => `<article class="case" data-v="${p.v}">
+  <div class="case-b">
+    <p class="case-s"><i class="dot" style="--c:${dotC(p.s)}"></i>${p.s === "m" ? "Shipped" : "Building now"}</p>
+    <h3>${esc(p.n)}</h3><p class="case-sub">${esc(p.sub)}</p>
+    <p>${esc(p.d)}</p>
+    <ul class="pills">${p.t.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+    <div class="case-k"><b>${esc(p.k)}</b><span>${esc(p.kl)}</span></div>
+    <a href="${p.u}">${esc(p.l)}</a>
+  </div>
+  <figure class="case-stage">
+    <canvas aria-hidden="true"></canvas>
+    <figcaption><span class="vh">How it's built: ${esc(GRAPHS[p.v].n.map(x => x[0]).join(", then "))}.</span><span class="cap" aria-hidden="true">Hover to see how it's built</span></figcaption>
+  </figure>
+</article>`).join("");
+const xpHTML = l => l.map(x => `<li><p class="xp-d">${esc(x.d)}</p><div><h3>${esc(x.r)}</h3><p class="xp-c">${esc(x.c)}, ${esc(x.p)}</p>${x.b.length ? `<ul>${x.b.map(b => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}</div></li>`).join("");
+$("#xp").innerHTML = xpHTML(xp); $("#xp-more").innerHTML = xpHTML(xpMore);
+$("#edu").innerHTML = edu.map(e => `<li><b>${esc(e.n)}</b><span>${esc(e.w)}, ${esc(e.d)}</span></li>`).join("");
+/* project filters, search, layout */
+let cat = "All";
+const cats = ["All", "Go", "Python", "AI", "Infra"];
+$("#filters").innerHTML = cats.map(c => `<button aria-pressed="${c === "All"}" data-c="${c}">${c}</button>`).join("");
+function drawRows() {
+  const q = $("#q").value.trim().toLowerCase();
+  const list = rows.filter(p => (cat === "All" || p.c === cat) && (!q || (p.n + " " + p.d + " " + p.t).toLowerCase().includes(q)));
+  $("#count").textContent = `${list.length} ${list.length === 1 ? "project" : "projects"}`;
+  $("#rows").innerHTML = list.length ? list.map(p => `<li><i class="dot" style="--c:${dotC(p.s)}"></i><b>${esc(p.n)}</b><p>${esc(p.d)} <span style="font-weight:700">${esc(p.t)}</span></p>${p.u ? `<a href="${p.u}">Code on GitHub</a>` : `<span class="priv">${p.n === "Inventory API" ? "Private for now" : "Code on request"}</span>`}</li>`).join("") : `<li class="none">No projects match. <button id="clear">Clear search</button></li>`;
+  $("#clear")?.addEventListener("click", () => { $("#q").value = ""; cat = "All"; syncCats(); drawRows(); });
+}
+function syncCats() { document.querySelectorAll("#filters button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === cat)); }
+$("#filters").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; cat = b.dataset.c; syncCats(); drawRows(); });
+$("#q").addEventListener("input", drawRows);
+const setView = g => { $("#rows").classList.toggle("grid", g); $("#v-grid").setAttribute("aria-pressed", g); $("#v-list").setAttribute("aria-pressed", !g); };
+$("#v-list").addEventListener("click", () => setView(false));
+$("#v-grid").addEventListener("click", () => setView(true));
+drawRows();
+
+/* theme toggle */
+const root = document.documentElement;
+const isDark = () => root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+const syncTheme = () => $("#theme").setAttribute("aria-label", isDark() ? "Switch to light theme" : "Switch to dark theme");
+try { const t = localStorage.getItem("theme"); if (t) root.dataset.theme = t; } catch {}
+syncTheme();
+$("#theme").addEventListener("click", () => { root.dataset.theme = isDark() ? "light" : "dark"; try { localStorage.setItem("theme", root.dataset.theme); } catch {} syncTheme(); });
+
+/* latest pushes: Go backend if set (can include private repos), else GitHub's public events API */
+const when = d => new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+(async () => {
+  try {
+    let list;
+    if (API) list = await (await fetch(API + "/github/pushes")).json(); // [{repo, private, message, url, at}]
+    else {
+      const ev = await (await fetch("https://api.github.com/users/kunjexe/events/public?per_page=50")).json();
+      list = ev.filter(e => e.type === "PushEvent").slice(0, 3).map(e => {
+        const c = (e.payload.commits || []).at(-1);
+        return { repo: e.repo.name.split("/")[1], message: c ? c.message.split("\n")[0] : "", url: c ? `https://github.com/${e.repo.name}/commit/${c.sha}` : `https://github.com/${e.repo.name}`, at: e.created_at };
+      });
+    }
+    if (!list.length) throw 0;
+    const name = p => p.private ? "Private repository" : p.repo;
+    $("#commit-t").textContent = `${name(list[0])}, ${when(list[0].at)}`;
+    $("#commit-l").innerHTML = list.map(p => `<li><a href="${p.private ? "https://github.com/kunjexe" : esc(p.url)}"><b>${esc(name(p))}</b><span>${esc(p.message)}</span><time>${esc(when(p.at))}</time></a></li>`).join("");
+  } catch { $("#commit-t").textContent = "See my activity on GitHub"; }
+})();
+
+/* mouse-reactive marble sky: dots drift, link up when close, and scatter away from the cursor */
+const sky = $("#sky"), ctx = sky.getContext("2d"), frame = sky.parentElement;
+let W, H, dots = [], mouse = { x: -999, y: -999 }, packets = [], pings = [];
+const LINK = 130, CORAL = "#EB455F";
+const near = d => dots.filter(o => o !== d && Math.hypot(o.x - d.x, o.y - d.y) < LINK);
+function hop(from, hops) { const n = near(from); if (!n.length) return; packets.push({ a: from, b: n[Math.floor(Math.random() * n.length)], t: 0, hops }); }
+const COLS = ["#2B3467", "#BAD7E9", "#2B3467", "#EB455F"];
+function size() {
+  const r = devicePixelRatio || 1; W = frame.clientWidth; H = frame.clientHeight;
+  sky.width = W * r; sky.height = H * r; ctx.setTransform(r, 0, 0, r, 0, 0);
+  const n = Math.round(Math.min(60, W * H / 22000));
+  dots = Array.from({ length: n }, (_, i) => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .3, vy: (Math.random() - .5) * .3, r: 1 + Math.random() * 1.6, c: COLS[i % 4] }));
+}
+function tick() {
+  ctx.clearRect(0, 0, W, H);
+  for (const d of dots) {
+    const dx = d.x - mouse.x, dy = d.y - mouse.y, dist = Math.hypot(dx, dy);
+    if (dist < 140) { const f = (140 - dist) / 140 * 2.2; d.x += dx / dist * f; d.y += dy / dist * f; }
+    if (!reduce) { d.x += d.vx; d.y += d.vy; }
+    if (d.x < 0 || d.x > W) d.vx *= -1; if (d.y < 0 || d.y > H) d.vy *= -1;
+    d.x = Math.max(0, Math.min(W, d.x)); d.y = Math.max(0, Math.min(H, d.y));
+  }
+  ctx.lineWidth = 1;
+  for (let i = 0; i < dots.length; i++) for (let j = i + 1; j < dots.length; j++) {
+    const a = dots[i], b = dots[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (d < 130) { ctx.strokeStyle = `rgba(43,52,103,${(1 - d / 130) * .16})`; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+  }
+  for (const d of dots) { ctx.fillStyle = d.c; ctx.globalAlpha = .45; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  // packets: a coral light running along a link, then hopping on
+  for (const p of packets) {
+    p.t += 0.028; const t = Math.min(1, p.t), x = p.a.x + (p.b.x - p.a.x) * t, y = p.a.y + (p.b.y - p.a.y) * t;
+    const tx = p.a.x + (p.b.x - p.a.x) * Math.max(0, t - .25), ty = p.a.y + (p.b.y - p.a.y) * Math.max(0, t - .25);
+    const g = ctx.createLinearGradient(tx, ty, x, y); g.addColorStop(0, "rgba(235,69,95,0)"); g.addColorStop(1, "rgba(235,69,95,.8)");
+    ctx.strokeStyle = g; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x, y); ctx.stroke();
+    ctx.fillStyle = CORAL; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill();
+    if (p.t >= 1) { p.done = true; if (p.hops > 0) hop(p.b, p.hops - 1); }
+  }
+  packets = packets.filter(p => !p.done);
+  // pings: a ripple and a latency label on the clicked star
+  for (const p of pings) {
+    p.t += 0.018; const a = Math.max(0, 1 - p.t);
+    ctx.strokeStyle = `rgba(235,69,95,${a * .7})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p.d.x, p.d.y, 4 + p.t * 34, 0, 7); ctx.stroke();
+    ctx.globalAlpha = Math.min(1, a * 1.6); ctx.fillStyle = "#2B3467"; ctx.font = "600 12px Montserrat, system-ui, sans-serif"; ctx.fillText(p.label, p.d.x + 10, p.d.y - 10); ctx.globalAlpha = 1;
+  }
+  pings = pings.filter(p => p.t < 1);
+  if (!reduce) requestAnimationFrame(tick);
+}
+frame.addEventListener("pointermove", e => { const r = frame.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top }; if (reduce) tick(); });
+frame.addEventListener("pointerleave", () => { mouse = { x: -999, y: -999 }; });
+if (!reduce) setInterval(() => { if (packets.length < 6 && dots.length && !document.hidden) hop(dots[Math.floor(Math.random() * dots.length)], 2 + Math.floor(Math.random() * 3)); }, 1100);
+frame.addEventListener("pointerdown", e => { if (e.target.closest("button,a,.st,summary,input,.term,pre")) return; const r = frame.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  // click near a star: ping it, and send packets to its neighbours
+  const star = dots.reduce((m, d) => { const k = Math.hypot(d.x - px, d.y - py); return k < m.k ? { d, k } : m; }, { k: 48 }).d;
+  if (star) { pings.push({ d: star, t: 0, label: `${6 + Math.round(Math.random() * 30)} ms` }); near(star).forEach(n => packets.push({ a: star, b: n, t: 0, hops: 1 })); if (reduce) { pings.at(-1).t = .3; tick(); } return; }
+  for (const d of dots) { const a = Math.random() * 7; d.x = e.clientX - r.left; d.y = e.clientY - r.top; d.vx = Math.cos(a) * 1.6; d.vy = Math.sin(a) * 1.6; } setTimeout(() => dots.forEach(d => { d.vx *= .3; d.vy *= .3; }), 900); });
+const skyRO = new ResizeObserver(size); skyRO.observe(frame);
+size(); tick();
+
+$("#road").innerHTML = road.map(r => `<li style="--c:${r.c}"><em><i class="dot" style="--c:${r.c}"></i>${r.s}</em><b>${esc(r.n)}</b><p>${esc(r.d)}</p></li>`).join("");
+
+/* ---------- machines ---------- */
+const info = $("#info");
+function show(k) {
+  const [t, c, d] = machines[k];
+  document.querySelectorAll(".st").forEach(g => g.classList.toggle("on", g.dataset.k === k));
+  info.style.setProperty("--ic", c);
+  info.innerHTML = `<i></i><h3>${t}</h3><p>${d}</p>`;
+}
+document.querySelectorAll(".st").forEach(g => {
+  g.addEventListener("click", () => show(g.dataset.k));
+  g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(g.dataset.k); } });
+});
+const ping = k => { const g = $(`.st[data-k=${k}]`); g.classList.remove("ping"); void g.getBBox(); g.classList.add("ping"); };
+
+/* ---------- token bucket (mirrors the Redis one) ---------- */
+const CAP = 8, RATE = 3;
+let tokens = CAP, last = performance.now();
+const tokG = $("#toks");
+for (let i = 0; i < CAP; i++) {
+  const c = document.createElementNS(NS, "circle");
+  c.setAttribute("cx", 292 + i * 13.7); c.setAttribute("cy", 102); c.setAttribute("r", 5.5); c.setAttribute("class", "tok");
+  tokG.appendChild(c);
+}
+function refill() {
+  const now = performance.now();
+  tokens = Math.min(CAP, tokens + (now - last) / 1000 * RATE); last = now;
+  [...tokG.children].forEach((c, i) => c.classList.toggle("empty", i >= Math.floor(tokens)));
+}
+setInterval(refill, 100);
+function take() { refill(); if (tokens >= 1) { tokens -= 1; refill(); return true; } return false; }
+
+/* ---------- stats + log ---------- */
+let ok = 0, no = 0, seq = 0; const lat = [];
+const log = $("#log");
+function addLog(text, c) {
+  const li = document.createElement("li"); li.style.setProperty("--c", c); li.textContent = text;
+  if (log.firstElementChild && !log.firstElementChild.dataset.r) log.innerHTML = "";
+  li.dataset.r = 1; log.prepend(li);
+  while (log.children.length > 6) log.lastElementChild.remove();
+}
+function stats() {
+  $("#f-ok").textContent = ok; $("#f-no").textContent = no;
+  if (lat.length) { const s = [...lat].sort((a, b) => a - b); $("#f-ms").textContent = s[Math.floor(s.length / 2)]; }
+}
+
+/* ---------- marbles ---------- */
+const P = { in: $("#p-in"), ok: $("#p-ok"), no: $("#p-no") };
+const L = { in: P.in.getTotalLength(), ok: P.ok.getTotalLength(), no: P.no.getTotalLength() };
+const mg = $("#marbles"), pile = $("#pile");
+function roll(path, dur, el) {
+  return new Promise(res => {
+    if (reduce) { const p = P[path].getPointAtLength(L[path]); el.setAttribute("cx", p.x); el.setAttribute("cy", p.y); return res(); }
+    const t0 = performance.now();
+    (function step(now) {
+      const t = Math.min(1, (now - t0) / dur), e = t * t * (3 - 2 * t);
+      const p = P[path].getPointAtLength(e * L[path]);
+      el.setAttribute("cx", p.x); el.setAttribute("cy", p.y);
+      t < 1 ? requestAnimationFrame(step) : res();
+    })(t0);
+  });
+}
+async function ask() {
+  // Live mode: the server decides. Simulation: the local bucket decides.
+  if (!API) { const yes = take(); return { yes, ms: 6 + Math.round(Math.random() * 22 + (CAP - tokens) * 1.5) }; }
+  const t0 = performance.now();
+  try { const r = await fetch(API + "/lab/ping", { method: "POST" }); const j = r.ok ? await r.json() : {}; return { yes: r.ok, ms: j.latency_ms ?? Math.round(performance.now() - t0) }; }
+  catch { return { yes: false, ms: 0 }; }
+}
+async function send() {
+  const id = ++seq;
+  const m = document.createElementNS(NS, "circle");
+  m.setAttribute("r", 10); m.setAttribute("fill", BUTTER); m.setAttribute("stroke", "#2B3467"); m.setAttribute("stroke-width", 3);
+  mg.appendChild(m); ping("browser");
+  await roll("in", 520, m);
+  const { yes, ms } = await ask(); ping("limiter");
+  if (yes) {
+    await roll("ok", 1500, m);
+    m.setAttribute("fill", MINT); ok++; lat.push(ms); if (lat.length > 100) lat.shift();
+    addLog(`Request ${id} stored in ${ms} ms, event published`, MINT); ping("stream");
+    setTimeout(() => m.remove(), reduce ? 0 : 250);
+  } else {
+    m.setAttribute("fill", TOMATO);
+    await roll("no", 650, m); m.remove(); no++;
+    const b = document.createElementNS(NS, "circle");
+    b.setAttribute("cx", 108 + Math.random() * 84); b.setAttribute("cy", 326 - Math.min(60, pile.children.length * 1.4) - Math.random() * 8);
+    b.setAttribute("r", 8); b.setAttribute("fill", TOMATO); b.setAttribute("stroke", "#2B3467"); b.setAttribute("stroke-width", 2.5);
+    pile.appendChild(b); if (pile.children.length > 45) pile.firstElementChild.remove();
+    addLog(`Request ${id} turned away with 429, retry in ${(1 / RATE).toFixed(1)} s`, TOMATO); ping("bin");
+  }
+  stats();
+}
+$("#one").addEventListener("click", send);
+const lab = $("#lab");
+const reveal = () => { const r = lab.getBoundingClientRect(); if (r.top > innerHeight * .6) lab.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); };
+$("#one").addEventListener("click", reveal);
+$("#burst").addEventListener("click", () => { reveal(); for (let i = 0; i < 30; i++) setTimeout(send, i * 70); });
+if (API) $("#mode").textContent = "Live: these requests hit the Go backend.";
+
+/* hero terminal: same token bucket as the lab, printed as an HTTP exchange */
+const term = $("#term");
+const span = (c, t) => `<span class="${c}">${esc(t)}</span>`;
+const kv = (k, v, last) => `  ${span("k", `"${k}"`)}: ${typeof v === "string" ? `"${esc(v)}"` : v}${last ? "" : ","}\n`;
+const HOST = (API || "http://localhost:8080").replace(/\/$/, "");
+const req = () => `${span("d", "$")} curl -X POST ${esc(HOST)}/lab/ping\n\n`;
+function show200(id, ms, left) { term.innerHTML = req() + `HTTP/1.1 ${span("ok", "200 OK")}\n${span("k", "content-type")}: application/json\n\n{\n` + kv("id", id) + kv("status", "stored") + kv("latency_ms", ms) + kv("tokens_left", left, true) + "}"; }
+function show429(id) { term.innerHTML = req() + `HTTP/1.1 ${span("c", "429 Too Many Requests")}\n${span("k", "retry-after")}: 1\n\n{\n` + kv("id", id) + kv("error", "rate_limited") + kv("detail", "8 tokens, refills 3 per second", true) + "}"; }
+async function termRun() {
+  const id = ++seq, { yes, ms } = await ask();
+  if (yes) { ok++; lat.push(ms); show200(id, ms, Math.floor(tokens)); addLog(`Request ${id} from the terminal stored in ${ms} ms`, MINT); }
+  else { no++; show429(id); addLog(`Request ${id} from the terminal turned away with 429`, TOMATO); }
+  stats();
+}
+$("#term-run").addEventListener("click", termRun);
+// one orchestrated moment: type the first request, then answer it
+(function intro() {
+  const cmd = `curl -X POST ${HOST}/lab/ping`;
+  if (reduce) { show200(0, 12, CAP); return; }
+  let i = 0; const t = setInterval(() => { term.innerHTML = `${span("d", "$")} ${esc(cmd.slice(0, ++i))}`; if (i >= cmd.length) { clearInterval(t); setTimeout(() => show200(0, 12, CAP), 350); } }, 28);
+})();
+
+/* one request travels down the page: each section is a stop on its path */
+const stops = [["top", "Request sent"], ["about", "DNS lookup"], ["lab", "Load balancer"], ["experience", "Go API"], ["work", "Postgres"], ["roadmap", "Event queue"], ["contact", "200 OK"]];
+const trip = $("#trip"), fill = $("#trip-fill"), pkt = $("#trip-pkt");
+trip.insertAdjacentHTML("beforeend", stops.map(([id, t]) => `<a href="#${id}" data-id="${id}"><span>${t}</span></a>`).join(""));
+const marks = [...trip.querySelectorAll("a")];
+let moveT;
+function placeStops() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  marks.forEach(m => { const el = document.getElementById(m.dataset.id); m.dataset.p = Math.min(1, Math.max(0, (el.offsetTop - innerHeight * .3) / max)); m.style.top = m.dataset.p * 100 + "%"; });
+  marks[0].dataset.p = 0; marks[0].style.top = "0%"; marks.at(-1).dataset.p = 1; marks.at(-1).style.top = "100%";
+}
+function onScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight, p = max > 0 ? Math.min(1, scrollY / max) : 0;
+  pkt.style.top = p * 100 + "%"; fill.style.height = p * 100 + "%";
+  let cur = marks[0];
+  marks.forEach(m => { const on = p >= m.dataset.p - .001; m.classList.toggle("on", on); if (on) cur = m; });
+  marks.forEach(m => m.classList.toggle("now", m === cur));
+  trip.classList.add("moving"); clearTimeout(moveT); moveT = setTimeout(() => trip.classList.remove("moving"), 1200);
+}
+addEventListener("scroll", onScroll, { passive: true });
+addEventListener("resize", () => { placeStops(); onScroll(); });
+const tripRO = new ResizeObserver(() => { placeStops(); onScroll(); }); tripRO.observe(document.body);
+placeStops(); onScroll(); trip.classList.remove("moving");
+
+/* project stages: drifting stars that glide into the project's architecture on hover */
+document.querySelectorAll(".case").forEach(card => {
+  const cv = card.querySelector("canvas"), g = cv.getContext("2d"), G = GRAPHS[card.dataset.v];
+  let w = 0, h = 0, m = reduce ? 0 : 0, goal = 0, seen = false, raf = 0, pk = 0;
+  const N = 46, st = Array.from({ length: N }, () => ({ x: Math.random(), y: Math.random(), vx: (Math.random() - .5) * .0016, vy: (Math.random() - .5) * .0016, r: 1 + Math.random() * 1.4 }));
+  // targets: 5 stars per node (centre + ring), the rest spaced along the edges
+  const tg = []; G.n.forEach(([, x, y]) => { tg.push([x, y, 2.6]); for (let k = 0; k < 4; k++) tg.push([x, y, 1.4, k]); });
+  const rest = N - tg.length, per = Math.floor(rest / G.e.length);
+  G.e.forEach(([a, b], ei) => { const c = ei === G.e.length - 1 ? rest - per * (G.e.length - 1) : per; for (let i = 1; i <= c; i++) { const t = i / (c + 1); tg.push([G.n[a][1] + (G.n[b][1] - G.n[a][1]) * t, G.n[a][2] + (G.n[b][2] - G.n[a][2]) * t, 1]); } });
+  const pad = 26, X = x => pad + x * (w - pad * 2), Y = y => pad + y * (h - pad * 2 - 16);
+  const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+  function size() { const r = devicePixelRatio || 1; w = cv.clientWidth; h = cv.clientHeight; cv.width = w * r; cv.height = h * r; g.setTransform(r, 0, 0, r, 0, 0); draw(); }
+  function draw() {
+    const ink = getComputedStyle(cv).color, e = ease(m);
+    g.clearRect(0, 0, w, h);
+    const P = st.map((s, i) => { const t = tg[i]; let tx = X(t[0]), ty = Y(t[1]); if (t[3] !== undefined) { const a = t[3] * Math.PI / 2 + .6; tx += Math.cos(a) * 9; ty += Math.sin(a) * 9; } return [s.x * w + (tx - s.x * w) * e, s.y * h + (ty - s.y * h) * e, s.r + (t[2] - s.r) * e]; });
+    g.strokeStyle = ink; g.lineWidth = 1;
+    if (e < 1) for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) { const d = Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]); if (d < 90) { g.globalAlpha = (1 - d / 90) * .18 * (1 - e); g.beginPath(); g.moveTo(P[i][0], P[i][1]); g.lineTo(P[j][0], P[j][1]); g.stroke(); } }
+    if (e > .5) { g.globalAlpha = (e - .5) * .5; G.e.forEach(([a, b]) => { g.beginPath(); g.moveTo(X(G.n[a][1]), Y(G.n[a][2])); g.lineTo(X(G.n[b][1]), Y(G.n[b][2])); g.stroke(); }); }
+    g.fillStyle = ink; P.forEach(p => { g.globalAlpha = .35 + .5 * e; g.beginPath(); g.arc(p[0], p[1], p[2], 0, 7); g.fill(); });
+    if (e > .75) {
+      g.globalAlpha = (e - .75) * 4; g.font = "600 12px Montserrat, system-ui, sans-serif"; g.textAlign = "center";
+      G.n.forEach(([t, x, y]) => g.fillText(t, Math.min(w - 40, Math.max(40, X(x))), Y(y) + 24));
+      // a coral packet walks the edges once the drawing has formed
+      const k = G.e.length, f = (pk % k), [a, b] = G.e[Math.floor(f)], t = f % 1;
+      g.globalAlpha = 1; g.fillStyle = "#EB455F"; g.beginPath(); g.arc(X(G.n[a][1]) + (X(G.n[b][1]) - X(G.n[a][1])) * t, Y(G.n[a][2]) + (Y(G.n[b][2]) - Y(G.n[a][2])) * t, 3.4, 0, 7); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  function loop() {
+    st.forEach(s => { s.x += s.vx; s.y += s.vy; if (s.x < .03 || s.x > .97) s.vx *= -1; if (s.y < .03 || s.y > .97) s.vy *= -1; });
+    m += (goal - m) * .07; if (Math.abs(goal - m) < .002) m = goal; if (m > .9) pk += .012;
+    draw(); raf = seen ? requestAnimationFrame(loop) : 0;
+  }
+  const set = v => { goal = v; card.classList.toggle("on", !!v); if (reduce) { m = v; draw(); } };
+  card.addEventListener("mouseenter", () => set(1)); card.addEventListener("mouseleave", () => set(0));
+  card.addEventListener("focusin", () => set(1)); card.addEventListener("focusout", e => { if (!card.contains(e.relatedTarget)) set(0); });
+  const io = new IntersectionObserver(([en]) => {
+    seen = en.isIntersecting;
+    if (matchMedia("(hover: none)").matches) set(en.intersectionRatio > .55 ? 1 : 0); // touch: form the drawing when the card is in view
+    if (seen && !raf && !reduce) raf = requestAnimationFrame(loop);
+  }, { threshold: [0, .55] });
+  io.observe(card);
+  new ResizeObserver(size).observe(cv); size();
+});
+}
+</script>
+</body>
+</html>

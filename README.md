@@ -1,1 +1,12 @@
-# portfolioo
+# Portfolio + live systems lab
+
+Kunj's portfolio site and the Go backend it talks to. The site's hero has a marble run where every marble
+is a real request going through a Redis rate limiter into Postgres.
+
+- `web/` the static site (Cloudflare Pages). Runs on a local simulation until `API` is set in `index.html`.
+- `api/openapi.yaml` the API contract.
+- `docs/milestone-1.md` what to build first: `/healthz` and the rate-limited `POST /api/v1/lab/ping`.
+- `docs/DESIGN.md` design notes for the site.
+- `scripts/acceptance-m1.sh` tests for milestone 1: `./scripts/acceptance-m1.sh http://localhost:8080`.
+
+Stack: Go (stdlib net/http, pgx, go-redis), Postgres 17, Redis 7, Docker Compose, Caddy on one VPS.

@@ -1,0 +1,88 @@
+openapi: 3.1.0
+info:
+  title: Live systems lab API
+  version: 0.1.0 (milestone 1)
+  description: >
+    Backend for Kunj's portfolio. Every POST to /lab/ping is one "marble" in the
+    hero's marble run: it goes through a Redis token bucket, gets stored in
+    Postgres, and comes back with how long that took.
+servers:
+  - url: http://localhost:8080
+paths:
+  /healthz:
+    get:
+      summary: Is the service up, and can it reach Postgres and Redis?
+      responses:
+        "200":
+          description: Both dependencies answered within 1 second.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+              example: { status: ok, postgres: ok, redis: ok }
+        "503":
+          description: At least one dependency did not answer within 1 second.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+              example: { status: degraded, postgres: ok, redis: down }
+  /api/v1/lab/ping:
+    post:
+      summary: Send one request through the rate limiter and store it.
+      description: >
+        No request body. The client is identified by its IP address. Each client
+        has a token bucket with capacity 8 that refills at 3 tokens per second.
+        A request that finds at least one token takes it and is stored;
+        otherwise it gets 429 and nothing is written to Postgres.
+      responses:
+        "200":
+          description: Allowed and stored.
+          headers:
+            RateLimit-Remaining:
+              schema: { type: integer, minimum: 0, maximum: 7 }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ping" }
+              example: { id: 42, status: stored, latency_ms: 14, tokens_left: 5 }
+        "429":
+          description: The bucket is empty. Try again after Retry-After seconds.
+          headers:
+            Retry-After:
+              description: Whole seconds until at least one token is back (always 1 at 3/s).
+              schema: { type: integer, minimum: 1 }
+            RateLimit-Remaining:
+              schema: { type: integer, const: 0 }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: rate_limited, retry_after_ms: 210 }
+        "405":
+          description: Any method other than POST (and OPTIONS).
+        "500":
+          description: Postgres failed. Body is generic; details go to the log only.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: internal }
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status, postgres, redis]
+      properties:
+        status: { type: string, enum: [ok, degraded] }
+        postgres: { type: string, enum: [ok, down] }
+        redis: { type: string, enum: [ok, down] }
+    Ping:
+      type: object
+      required: [id, status, latency_ms, tokens_left]
+      properties:
+        id: { type: integer, format: int64, description: Postgres identity value of the stored row }
+        status: { type: string, const: stored }
+        latency_ms: { type: integer, minimum: 0, description: Server-side time from request start to row stored }
+        tokens_left: { type: integer, minimum: 0, maximum: 7 }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string, enum: [rate_limited, internal] }
+        retry_after_ms: { type: integer, minimum: 1 }
