@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"log"
-	"net"
 	"net/http"
 	"os"
 	"strconv"
@@ -18,8 +17,10 @@ import (
 // app holds what every handler needs. Handlers are methods on it,
 // so there are no globals.
 type app struct {
-	db  *pgxpool.Pool
-	rdb *redis.Client
+	db         *pgxpool.Pool
+	rdb        *redis.Client
+	ipSalt     string
+	trustProxy bool
 }
 
 func main() {
@@ -34,6 +35,16 @@ func main() {
 	redisURL := os.Getenv("REDIS_URL")
 	if redisURL == "" {
 		redisURL = "redis://localhost:6379/0"
+	}
+	allowedOrigin := os.Getenv("ALLOWED_ORIGIN")
+	if allowedOrigin == "" {
+		allowedOrigin = "http://localhost:5500"
+	}
+	trustProxy := os.Getenv("TRUST_PROXY") == "true"
+	ipSalt := os.Getenv("IP_SALT")
+	if ipSalt == "" {
+		ipSalt = "dev-only-salt"
+		log.Printf("IP_SALT not set, using a dev salt; set it in production")
 	}
 
 	// A pool keeps a few connections open and lends one to each query,
@@ -57,14 +68,14 @@ func main() {
 	rdb := redis.NewClient(opts)
 	defer rdb.Close()
 
-	a := &app{db: pool, rdb: rdb}
+	a := &app{db: pool, rdb: rdb, ipSalt: ipSalt, trustProxy: trustProxy}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", a.handleHealth)
 	mux.HandleFunc("POST /api/v1/lab/ping", a.handlePing)
 
 	log.Printf("listening on :%s", port)
 	// Step 6 replaces this with an http.Server that has timeouts and graceful shutdown.
-	log.Fatal(http.ListenAndServe(":"+port, mux))
+	log.Fatal(http.ListenAndServe(":"+port, withCORS(allowedOrigin, mux)))
 }
 
 type healthResponse struct {
@@ -117,10 +128,10 @@ type rateLimitedResponse struct {
 func (a *app) handlePing(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
 
-	// Step 5 adds X-Forwarded-For (behind Caddy) and hashes this.
-	clientIP, _, _ := net.SplitHostPort(r.RemoteAddr)
+	// The raw IP never leaves this line: Redis and Postgres only see the hash.
+	client := hashIP(a.ipSalt, clientIP(r, a.trustProxy))
 
-	lim, err := a.take(r.Context(), clientIP)
+	lim, err := a.take(r.Context(), client)
 	if err != nil {
 		// Fail open: if Redis is down, let the request through and log it.
 		// A portfolio demo staying up beats strict limiting; Postgres still
@@ -137,15 +148,12 @@ func (a *app) handlePing(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Step 5 replaces this placeholder with sha256(salt + client IP).
-	clientHash := "unknown"
-
 	var id int64
 	// $1 is a bind parameter: the value travels separately from the SQL text,
 	// so it can never be read as SQL (no injection). RETURNING hands back the new id
 	// in the same round trip. r.Context() cancels the query if the client hangs up.
 	err = a.db.QueryRow(r.Context(),
-		`insert into pings (client_hash) values ($1) returning id`, clientHash,
+		`insert into pings (client_hash) values ($1) returning id`, client,
 	).Scan(&id)
 	if err != nil {
 		// Details go to the log, never to the client.
