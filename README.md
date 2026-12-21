@@ -9,6 +9,9 @@ is a real request going through a Redis rate limiter into Postgres.
 - `docs/DESIGN.md` design notes for the site.
 - `scripts/acceptance-m1.sh` tests for milestone 1: `./scripts/acceptance-m1.sh http://localhost:8080`.
 
+Run everything: `docker compose up -d --build --wait`, then `./scripts/acceptance-m1.sh`.
+For a fast edit loop instead, start only the stores (`docker compose up -d --wait postgres redis`) and run `go run ./cmd/lab`.
+
 Stack: Go (stdlib net/http, pgx, go-redis), Postgres 17, Redis 7, Docker Compose, Caddy on one VPS.
 
 ## Decisions
