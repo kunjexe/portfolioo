@@ -9,7 +9,7 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 pass=0; fail=0
 ok()  { echo "PASS  $1"; pass=$((pass+1)); }
 bad() { echo "FAIL  $1"; fail=$((fail+1)); }
-check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
+check() { if (eval "$2"); then ok "$1"; else bad "$1"; fi; }
 
 # post N: one POST, sets $code, $body, $hdrs
 post() { code=$(curl -s -X POST -D "$TMP/h" -o "$TMP/b" -w '%{http_code}' "$PING"); body=$(cat "$TMP/b"); hdrs=$(cat "$TMP/h"); }
