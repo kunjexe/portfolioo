@@ -5,8 +5,10 @@ import (
 	"context"
 	"encoding/json"
 	"log"
+	"net"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -101,13 +103,39 @@ func check(parent context.Context, ping func(context.Context) error) string {
 }
 
 type pingResponse struct {
-	ID        int64  `json:"id"`
-	Status    string `json:"status"`
-	LatencyMS int64  `json:"latency_ms"`
+	ID         int64  `json:"id"`
+	Status     string `json:"status"`
+	LatencyMS  int64  `json:"latency_ms"`
+	TokensLeft int64  `json:"tokens_left"`
+}
+
+type rateLimitedResponse struct {
+	Error        string `json:"error"`
+	RetryAfterMS int64  `json:"retry_after_ms"`
 }
 
 func (a *app) handlePing(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
+
+	// Step 5 adds X-Forwarded-For (behind Caddy) and hashes this.
+	clientIP, _, _ := net.SplitHostPort(r.RemoteAddr)
+
+	lim, err := a.take(r.Context(), clientIP)
+	if err != nil {
+		// Fail open: if Redis is down, let the request through and log it.
+		// A portfolio demo staying up beats strict limiting; Postgres still
+		// has its own connection limit as a backstop.
+		log.Printf("rate limiter unavailable, failing open: %v", err)
+		lim = limitResult{allowed: true}
+	}
+	w.Header().Set("RateLimit-Remaining", strconv.FormatInt(lim.tokensLeft, 10))
+
+	if !lim.allowed {
+		// Cheap check failed, so we never touch Postgres.
+		w.Header().Set("Retry-After", strconv.FormatInt((lim.waitMS+999)/1000, 10)) // whole seconds, rounded up
+		writeJSON(w, http.StatusTooManyRequests, rateLimitedResponse{Error: "rate_limited", RetryAfterMS: lim.waitMS})
+		return
+	}
 
 	// Step 5 replaces this placeholder with sha256(salt + client IP).
 	clientHash := "unknown"
@@ -116,7 +144,7 @@ func (a *app) handlePing(w http.ResponseWriter, r *http.Request) {
 	// $1 is a bind parameter: the value travels separately from the SQL text,
 	// so it can never be read as SQL (no injection). RETURNING hands back the new id
 	// in the same round trip. r.Context() cancels the query if the client hangs up.
-	err := a.db.QueryRow(r.Context(),
+	err = a.db.QueryRow(r.Context(),
 		`insert into pings (client_hash) values ($1) returning id`, clientHash,
 	).Scan(&id)
 	if err != nil {
@@ -127,9 +155,10 @@ func (a *app) handlePing(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, pingResponse{
-		ID:        id,
-		Status:    "stored",
-		LatencyMS: time.Since(start).Milliseconds(),
+		ID:         id,
+		Status:     "stored",
+		LatencyMS:  time.Since(start).Milliseconds(),
+		TokensLeft: lim.tokensLeft,
 	})
 }
 
