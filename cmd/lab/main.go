@@ -10,12 +10,14 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 )
 
 // app holds what every handler needs. Handlers are methods on it,
 // so there are no globals.
 type app struct {
-	db *pgxpool.Pool
+	db  *pgxpool.Pool
+	rdb *redis.Client
 }
 
 func main() {
@@ -26,6 +28,10 @@ func main() {
 	dbURL := os.Getenv("DATABASE_URL")
 	if dbURL == "" {
 		dbURL = "postgres://lab:lab@localhost:5432/lab?sslmode=disable"
+	}
+	redisURL := os.Getenv("REDIS_URL")
+	if redisURL == "" {
+		redisURL = "redis://localhost:6379/0"
 	}
 
 	// A pool keeps a few connections open and lends one to each query,
@@ -40,9 +46,18 @@ func main() {
 		log.Fatalf("postgres unreachable: %v", err)
 	}
 
-	a := &app{db: pool}
+	// Unlike Postgres, we don't refuse to start without Redis: the limiter will
+	// fail open (step 4), and /healthz reports Redis as down.
+	opts, err := redis.ParseURL(redisURL)
+	if err != nil {
+		log.Fatalf("bad REDIS_URL: %v", err)
+	}
+	rdb := redis.NewClient(opts)
+	defer rdb.Close()
+
+	a := &app{db: pool, rdb: rdb}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", handleHealth)
+	mux.HandleFunc("GET /healthz", a.handleHealth)
 	mux.HandleFunc("POST /api/v1/lab/ping", a.handlePing)
 
 	log.Printf("listening on :%s", port)
@@ -50,9 +65,39 @@ func main() {
 	log.Fatal(http.ListenAndServe(":"+port, mux))
 }
 
-func handleHealth(w http.ResponseWriter, r *http.Request) {
-	// Hardcoded for now; step 3 pings Postgres and Redis for real.
-	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+type healthResponse struct {
+	Status   string `json:"status"`
+	Postgres string `json:"postgres"`
+	Redis    string `json:"redis"`
+}
+
+func (a *app) handleHealth(w http.ResponseWriter, r *http.Request) {
+	resp := healthResponse{
+		Status:   "ok",
+		Postgres: check(r.Context(), a.db.Ping),
+		Redis: check(r.Context(), func(ctx context.Context) error {
+			return a.rdb.Ping(ctx).Err()
+		}),
+	}
+	status := http.StatusOK
+	if resp.Postgres != "ok" || resp.Redis != "ok" {
+		resp.Status = "degraded"
+		status = http.StatusServiceUnavailable
+	}
+	writeJSON(w, status, resp)
+}
+
+// check runs ping with a 1 second deadline and reports "ok" or "down".
+// Without the deadline, a hung dependency would hang /healthz too, and
+// Docker would wait forever for an answer instead of marking us unhealthy.
+func check(parent context.Context, ping func(context.Context) error) string {
+	ctx, cancel := context.WithTimeout(parent, time.Second)
+	defer cancel() // frees the timer even when ping returns early
+	if err := ping(ctx); err != nil {
+		log.Printf("health check: %v", err)
+		return "down"
+	}
+	return "ok"
 }
 
 type pingResponse struct {
