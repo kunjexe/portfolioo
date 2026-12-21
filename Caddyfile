@@ -1,0 +1,25 @@
+# Caddy is the only thing the internet talks to. It gets and renews the HTTPS
+# certificate for API_DOMAIN by itself, serves the site, and passes /api/* to Go.
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	handle /api/* {
+		# Adds X-Forwarded-For with the visitor's IP; the API reads it because
+		# TRUST_PROXY=true in production.
+		reverse_proxy api:8080
+	}
+
+	# Everything else is the static site. /healthz is never proxied, so it stays
+	# private to Docker on the server.
+	handle {
+		root * /srv/web
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
