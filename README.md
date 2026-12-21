@@ -10,3 +10,8 @@ is a real request going through a Redis rate limiter into Postgres.
 - `scripts/acceptance-m1.sh` tests for milestone 1: `./scripts/acceptance-m1.sh http://localhost:8080`.
 
 Stack: Go (stdlib net/http, pgx, go-redis), Postgres 17, Redis 7, Docker Compose, Caddy on one VPS.
+
+## Decisions
+
+- **Rate limiter fails open.** If Redis is down, `POST /api/v1/lab/ping` lets the request through and logs it:
+  for a portfolio demo, staying up matters more than strict limiting, and Postgres's own connection limit is the backstop.
