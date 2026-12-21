@@ -1,41 +1,136 @@
 // Command lab is the backend for the portfolio's "live systems lab".
-// Step 1: routes, JSON responses, and the 405 the router gives us for free.
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"log"
 	"net/http"
 	"os"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 )
+
+// app holds what every handler needs. Handlers are methods on it,
+// so there are no globals.
+type app struct {
+	db  *pgxpool.Pool
+	rdb *redis.Client
+}
 
 func main() {
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
+	dbURL := os.Getenv("DATABASE_URL")
+	if dbURL == "" {
+		dbURL = "postgres://lab:lab@localhost:5432/lab?sslmode=disable"
+	}
+	redisURL := os.Getenv("REDIS_URL")
+	if redisURL == "" {
+		redisURL = "redis://localhost:6379/0"
+	}
 
+	// A pool keeps a few connections open and lends one to each query,
+	// so a request never pays for a fresh TCP + auth handshake.
+	pool, err := pgxpool.New(context.Background(), dbURL)
+	if err != nil {
+		log.Fatalf("bad DATABASE_URL: %v", err)
+	}
+	defer pool.Close()
+	// pgxpool.New connects lazily; Ping fails fast if Postgres isn't reachable.
+	if err := pool.Ping(context.Background()); err != nil {
+		log.Fatalf("postgres unreachable: %v", err)
+	}
+
+	// Unlike Postgres, we don't refuse to start without Redis: the limiter will
+	// fail open (step 4), and /healthz reports Redis as down.
+	opts, err := redis.ParseURL(redisURL)
+	if err != nil {
+		log.Fatalf("bad REDIS_URL: %v", err)
+	}
+	rdb := redis.NewClient(opts)
+	defer rdb.Close()
+
+	a := &app{db: pool, rdb: rdb}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", handleHealth)
-	mux.HandleFunc("POST /api/v1/lab/ping", handlePing)
+	mux.HandleFunc("GET /healthz", a.handleHealth)
+	mux.HandleFunc("POST /api/v1/lab/ping", a.handlePing)
 
 	log.Printf("listening on :%s", port)
 	// Step 6 replaces this with an http.Server that has timeouts and graceful shutdown.
 	log.Fatal(http.ListenAndServe(":"+port, mux))
 }
 
-func handleHealth(w http.ResponseWriter, r *http.Request) {
-	// Hardcoded for now; step 3 pings Postgres and Redis for real.
-	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+type healthResponse struct {
+	Status   string `json:"status"`
+	Postgres string `json:"postgres"`
+	Redis    string `json:"redis"`
+}
+
+func (a *app) handleHealth(w http.ResponseWriter, r *http.Request) {
+	resp := healthResponse{
+		Status:   "ok",
+		Postgres: check(r.Context(), a.db.Ping),
+		Redis: check(r.Context(), func(ctx context.Context) error {
+			return a.rdb.Ping(ctx).Err()
+		}),
+	}
+	status := http.StatusOK
+	if resp.Postgres != "ok" || resp.Redis != "ok" {
+		resp.Status = "degraded"
+		status = http.StatusServiceUnavailable
+	}
+	writeJSON(w, status, resp)
+}
+
+// check runs ping with a 1 second deadline and reports "ok" or "down".
+// Without the deadline, a hung dependency would hang /healthz too, and
+// Docker would wait forever for an answer instead of marking us unhealthy.
+func check(parent context.Context, ping func(context.Context) error) string {
+	ctx, cancel := context.WithTimeout(parent, time.Second)
+	defer cancel() // frees the timer even when ping returns early
+	if err := ping(ctx); err != nil {
+		log.Printf("health check: %v", err)
+		return "down"
+	}
+	return "ok"
 }
 
 type pingResponse struct {
-	Status string `json:"status"`
+	ID        int64  `json:"id"`
+	Status    string `json:"status"`
+	LatencyMS int64  `json:"latency_ms"`
 }
 
-func handlePing(w http.ResponseWriter, r *http.Request) {
-	// Stub; steps 2 and 4 add the Postgres insert and the rate limiter.
-	writeJSON(w, http.StatusOK, pingResponse{Status: "stored"})
+func (a *app) handlePing(w http.ResponseWriter, r *http.Request) {
+	start := time.Now()
+
+	// Step 5 replaces this placeholder with sha256(salt + client IP).
+	clientHash := "unknown"
+
+	var id int64
+	// $1 is a bind parameter: the value travels separately from the SQL text,
+	// so it can never be read as SQL (no injection). RETURNING hands back the new id
+	// in the same round trip. r.Context() cancels the query if the client hangs up.
+	err := a.db.QueryRow(r.Context(),
+		`insert into pings (client_hash) values ($1) returning id`, clientHash,
+	).Scan(&id)
+	if err != nil {
+		// Details go to the log, never to the client.
+		log.Printf("insert ping: %v", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal"})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, pingResponse{
+		ID:        id,
+		Status:    "stored",
+		LatencyMS: time.Since(start).Milliseconds(),
+	})
 }
 
 // writeJSON sets the header, then the status, then the body. That order matters:
