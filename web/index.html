@@ -420,9 +420,9 @@ footer{padding:28px 0 40px;font-size:13px;color:var(--soft)}
 
 <script>
 {
-// Set to the Go backend's base URL (e.g. "https://api.example.dev") to go live.
+// The Go backend. Set to "" to run the page on its built-in simulation instead.
 // Contract: POST /lab/ping -> 200 {id,latency_ms,tokens_left} or 429 with Retry-After.
-const API = "";
+const API = "/api/v1"; // Caddy serves this page and the API on the same domain
 
 const MINT = "#BAD7E9", BUTTER = "#FCFFE7", TOMATO = "#EB455F";
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -1,0 +1,39 @@
+# Production overrides. On the server run:
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --build --wait
+# Only Caddy is published to the internet; Postgres, Redis and the API are
+# reachable only inside Docker's network.
+services:
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web:/srv/web:ro
+      - caddy_data:/data # certificates: keep them, or Let's Encrypt rate-limits you
+      - caddy_config:/config
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  api:
+    ports: !reset []
+    environment:
+      TRUST_PROXY: "true"
+      ALLOWED_ORIGIN: https://${API_DOMAIN}
+
+  postgres:
+    ports: !reset []
+    restart: unless-stopped
+
+  redis:
+    ports: !reset []
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
